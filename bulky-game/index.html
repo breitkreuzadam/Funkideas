@@ -132,6 +132,16 @@
     .pill{font-size:13px;padding:4px 9px}
     .iconbtn{min-width:40px;min-height:40px}
   }
+  /* Phone: the 16:9 stage is only ~210px tall, far too short for the
+     intro card — GO ended up below the visible card, behind the
+     controls. On small screens the overlay takes the whole viewport
+     (in a Wix embed, the whole embed frame) so every button shows. */
+  @media (max-width:700px){
+    .overlay{
+      position:fixed;inset:0;z-index:60;
+      padding:10px 10px max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    }
+  }
 </style>
 </head>
 <body>
