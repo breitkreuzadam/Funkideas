@@ -1,0 +1,1585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Bulky Game</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#fff3d6; --panel:#fffaf0; --ink:#3b2412; --muted:#7a5a38;
+    --accent:#e4572e; --accent2:#2a9d8f; --gold:#f4b942; --line:#e8cf9f;
+    --shadow:0 10px 30px rgba(90,50,10,.18);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#1d140d;--panel:#2b1d12;--ink:#ffe9c4;--muted:#d8b98a;--line:#5a3d22;--shadow:0 10px 30px rgba(0,0,0,.5)}
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;
+    padding:10px 10px max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:960px;margin:0 auto}
+  .hud{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    background:var(--panel);border:3px solid var(--line);border-bottom:none;
+    border-radius:16px 16px 0 0;padding:8px 10px;
+  }
+  .hud .level{font-weight:900;font-size:clamp(15px,2.6vw,20px);letter-spacing:.02em}
+  .pill{
+    background:var(--gold);color:#3b2412;font-weight:900;border-radius:999px;
+    padding:5px 12px;font-size:15px;border:2px solid #c98a1b;white-space:nowrap;
+  }
+  .pill.shield{background:#bfefff;border-color:#4aa3c7;display:none}
+  .pill.shield.on{display:inline-block}
+  .spacer{flex:1}
+  .iconbtn{
+    min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);
+    background:var(--panel);color:var(--ink);font-size:19px;cursor:pointer;font-weight:900;
+  }
+  .stage{
+    position:relative;border:3px solid var(--line);border-radius:0 0 16px 16px;
+    overflow:hidden;box-shadow:var(--shadow);background:#87ceeb;line-height:0;
+  }
+  canvas{
+    width:100%;height:auto;display:block;aspect-ratio:16/9;
+    image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .overlay{
+    position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(43,24,8,.45);padding:12px;line-height:1.35;overflow:auto;
+  }
+  .overlay.show{display:flex}
+  .card{
+    background:var(--panel);color:var(--ink);border:4px solid var(--gold);
+    border-radius:8px;padding:clamp(14px,3.5vw,28px);text-align:center;
+    max-width:560px;width:100%;box-shadow:6px 6px 0 rgba(90,50,10,.35);margin:auto;
+    max-height:100%;overflow-y:auto;
+  }
+  .card h1{margin:0 0 6px;font-size:clamp(30px,7vw,52px);line-height:1.02;letter-spacing:.01em;
+    font-family:"Courier New",ui-monospace,monospace;text-transform:uppercase}
+  .card h2{margin:0 0 8px;font-size:clamp(24px,5.5vw,38px);line-height:1.1;
+    font-family:"Courier New",ui-monospace,monospace}
+  .card p{margin:6px 0;font-size:clamp(15px,3vw,18px);color:var(--ink)}
+  .card .small{font-size:14px;color:var(--muted)}
+  .bigbtn{
+    display:inline-block;min-height:56px;padding:12px 30px;margin:8px 4px 2px;
+    font:inherit;font-size:clamp(18px,3.5vw,22px);font-weight:900;cursor:pointer;
+    color:#fff;background:var(--accent);border:3px solid #a83a17;border-radius:8px;
+    box-shadow:0 5px 0 #a83a17;
+  }
+  .bigbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #a83a17}
+  .bigbtn.green{background:var(--accent2);border-color:#1c6f64;box-shadow:0 5px 0 #1c6f64}
+  .bigbtn.green:active{box-shadow:0 1px 0 #1c6f64}
+  .bigbtn.plain{background:var(--panel);color:var(--ink);border-color:var(--line);box-shadow:0 5px 0 var(--line)}
+  .levels{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 2px}
+  .lvlbtn{
+    min-width:56px;min-height:56px;border-radius:14px;cursor:pointer;font:inherit;
+    font-weight:900;font-size:17px;border:3px solid var(--line);background:var(--panel);color:var(--ink);
+    padding:4px 6px;line-height:1.15;
+  }
+  .lvlbtn span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);max-width:74px}
+  .lvlbtn:hover{border-color:var(--gold)}
+  .controls{
+    display:flex;gap:10px;align-items:stretch;margin-top:10px;
+  }
+  .moveBtns{display:none;gap:10px}
+  .moveBtns.on{display:flex}
+  .ctl{
+    min-height:72px;min-width:72px;border-radius:18px;cursor:pointer;font:inherit;
+    font-size:30px;font-weight:900;border:3px solid var(--line);
+    background:var(--panel);color:var(--ink);touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .jumpBtn{
+    flex:1;min-height:72px;border-radius:8px;cursor:pointer;font:inherit;
+    font-size:clamp(24px,5vw,34px);font-weight:900;letter-spacing:.06em;color:#fff;
+    background:var(--accent2);border:3px solid #1c6f64;box-shadow:0 6px 0 #1c6f64;border-radius:8px;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+  }
+  .jumpBtn:active,.ctl:active{transform:translateY(4px)}
+  .jumpBtn:active{box-shadow:0 2px 0 #1c6f64}
+  .hint{text-align:center;color:var(--muted);font-size:14px;margin:8px 4px 0;line-height:1.4}
+  details.embed{
+    margin-top:18px;background:var(--panel);border:2px solid var(--line);
+    border-radius:14px;padding:10px 14px;font-size:14.5px;line-height:1.55;
+  }
+  details.embed summary{cursor:pointer;font-weight:900;min-height:36px;display:flex;align-items:center}
+  details.embed code{background:rgba(127,90,40,.15);padding:1px 6px;border-radius:6px;font-size:13px}
+  .dlbtn{
+    min-height:44px;padding:8px 18px;border-radius:12px;cursor:pointer;font:inherit;
+    font-weight:900;background:var(--gold);color:#3b2412;border:2px solid #c98a1b;margin:6px 0;
+  }
+  @media (max-width:560px){
+    body{padding:6px 6px max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+    .overlay{padding:6px}
+    .card{padding:8px 10px;border-width:3px}
+    .card h1{font-size:26px;margin-bottom:2px}
+    .card h2{font-size:21px;margin-bottom:4px}
+    .card p{font-size:13.5px;margin:3px 0;line-height:1.3}
+    .card .small{display:none}
+    .bigbtn{min-height:44px;padding:8px 20px;font-size:17px;margin:5px 3px 1px;border-radius:8px}
+    .levels{gap:5px;margin:7px 0 1px;flex-wrap:nowrap}
+    .lvlbtn{min-width:0;flex:1;min-height:44px;font-size:15px;padding:2px 1px;border-radius:8px}
+    .lvlbtn span{font-size:8.5px}
+    .ctl{min-width:64px}
+    .hud{padding:5px 8px;flex-wrap:nowrap}
+    .hud .level{font-size:14px;white-space:nowrap}
+    .pill{font-size:13px;padding:4px 9px}
+    .iconbtn{min-width:40px;min-height:40px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud" aria-live="polite">
+    <div class="level" id="hudLevel">Bulky Game</div>
+    <div class="pill" id="hudFood">🍎 0 / 16</div>
+    <div class="pill shield" id="hudShield">⭐ Scoop Shield!</div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="soundBtn" aria-label="Sound on or off" title="Sound">🔊</button>
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause" title="Pause">⏸</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game" width="2880" height="1620" aria-label="Bulky game canvas. Tap or press space to jump."></canvas>
+    <div class="overlay show" id="overlay"></div>
+  </div>
+
+  <div class="controls">
+    <div class="moveBtns" id="moveBtns">
+      <button class="ctl" id="leftBtn" aria-label="Move left">◀</button>
+      <button class="ctl" id="rightBtn" aria-label="Move right">▶</button>
+    </div>
+    <button class="jumpBtn" id="jumpBtn">⬆ JUMP!</button>
+  </div>
+  <p class="hint" id="hint">You control Bulky! Hold <b>▶</b> (or →) to run, <b>◀</b> to go back, <b>JUMP</b> (tap / SPACE) for food — and jump carts, spills &amp; baskets, or the jar catches you!</p>
+
+  
+</div>
+
+<script>
+"use strict";
+/* ================= Bulky Game =================
+   Bulky the barrel is trying to HELP the angry empty jars.
+   They are only mad because they are empty. Fill them up!
+   Levels 1-4: player-controlled run + jump, jar chasing. Level 5: boss arena.
+   Single file, no dependencies, iframe-friendly.   */
+
+var W = 480, H = 270, GROUND = 232;
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+/* Logical stage is 480x270, rendered at 6x (2880x1620) with a fine
+   0.5px pixel grid: denser, more detailed pixel art, still crisp
+   on retina screens and when stretched wide on the website. */
+ctx.setTransform(6,0,0,6,0,0);
+
+var overlay = document.getElementById("overlay");
+var hudLevel = document.getElementById("hudLevel");
+var hudFood = document.getElementById("hudFood");
+var hudShield = document.getElementById("hudShield");
+var moveBtns = document.getElementById("moveBtns");
+var hint = document.getElementById("hint");
+
+/* ---------- levels ---------- */
+var LEVELS = [
+  { name:"Level 1 · Grains", short:"Grains", foods:["Oats","Wheat","Barley"],
+    need:16, total:28, length:5400, speed:148, jarW:34, jarH:44, gain:2.0,
+    wall:"#f7d774", wall2:"#eebd4e", floor:"#b07a3f", floor2:"#96622c",
+    foodColors:["#e8b64c","#d99a2b","#c9a86a"], fill:"#e8b64c", emoji:"🌾" },
+  { name:"Level 2 · Nuts", short:"Nuts", foods:["Almonds","Pistachios","Peanuts"],
+    need:18, total:30, length:6000, speed:158, jarW:38, jarH:50, gain:2.4,
+    wall:"#cdeac0", wall2:"#a8d68f", floor:"#8a5a33", floor2:"#71471f",
+    foodColors:["#a9713f","#7fae4c","#d9a05b"], fill:"#b57e46", emoji:"🥜" },
+  { name:"Level 3 · Dried Fruit", short:"Dried Fruit", foods:["Raisins","Papaya","Pineapple"],
+    need:20, total:32, length:6600, speed:168, jarW:42, jarH:56, gain:2.8,
+    wall:"#ffd9b8", wall2:"#ffb98a", floor:"#9c5b4f", floor2:"#7f453c",
+    foodColors:["#5b3a6e","#ff8c42","#ffd23f"], fill:"#ff9e57", emoji:"🍍" },
+  { name:"Level 4 · Flour & Spices", short:"Flour & Spices", foods:["Flour","Cinnamon","Paprika"],
+    need:22, total:34, length:7200, speed:178, jarW:47, jarH:63, gain:3.2,
+    wall:"#e6ddff", wall2:"#c3b2f2", floor:"#7a6a9c", floor2:"#5f5180",
+    foodColors:["#ffffff","#a0522d","#d64533"], fill:"#e8ddff", emoji:"✨" },
+  { name:"Level 5 · Candy Boss!", short:"Candy Boss", foods:["Candy"],
+    need:20, total:20, length:0, speed:0, jarW:64, jarH:84, gain:0,
+    wall:"#ffd6ec", wall2:"#ffadd6", floor:"#9c4f7c", floor2:"#7c3c62",
+    foodColors:["#ff4d8d","#4dc9ff","#ffd23f","#7be495"], fill:"#ff7eb0", emoji:"🍬" }
+];
+
+/* Each level plays differently, not just a new colour:
+   1 Grains: sunny wide aisle, mostly bins, slow jar, tutorial signs, no racing carts.
+   2 Nuts: shelf platforms at different heights, food up top, bouncing peanuts.
+   3 Dried Fruit: sticky honey puddles slow Bulky, racing carts come often.
+   4 Flour & Spices: narrow aisle, flour clouds hide obstacles, spice-sneeze gusts, fast jar.
+   5 Candy Boss: arena with moving candy-conveyor floor sections. */
+var LEVEL_INFO=[
+  {sign:"GRAINS AISLE",sign2:"oats · wheat · barley",
+   blurb:"A sunny, wide aisle to learn in. Mostly bins to hop, a slow jar, and signs to help. No racing carts here!"},
+  {sign:"NUTS AISLE",sign2:"mind the peanuts!",
+   blurb:"Climb the <b>shelf platforms</b> — lots of nuts are up high! Watch out for <b>bouncing peanuts</b>: time your run under or over them."},
+  {sign:"DRIED FRUIT",sign2:"sticky honey ahead!",
+   blurb:"<b>Sticky honey puddles</b> slow Bulky right down, so jump them — and <b>racing carts</b> come much more often here!"},
+  {sign:"FLOUR & SPICES",sign2:"achoo! narrow aisle",
+   blurb:"A <b>narrow aisle</b> with a fast jar. <b>Flour clouds</b> hide what's ahead, and <b>spice-sneeze gusts</b> shove Bulky backwards — keep running through them!"},
+  {sign:"CANDY AISLE",sign2:"mind the conveyor!",
+   blurb:"The floor is a <b>candy conveyor</b> — the belts pull Bulky toward the middle. The shelves are safe ground!"}
+];
+var platforms=[],peanuts=[],clouds=[],gustT=0,gustActive=0,gustWarned=false;
+
+/* ---------- state ---------- */
+var state = "menu"; // menu intro playing filling squashed complete boss win paused
+var levelIdx = 0, prevState = "menu";
+var player, jar, foods, bins, scoops, particles, camX, collected, shield, invuln;
+var obstacles = [], racingCarts = [], cartTimer = 0, squashReason = "";
+var gap, trackLen, toast, toastT, shake, timeNow = 0, stateT = 0, fillPct = 0;
+var jarDelay = 0, slowT = 0;
+var boss = null, keys = {left:false,right:false};
+var soundOn = true, audioCtx = null;
+
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+/* ---------- sound (tiny bleeps) ---------- */
+function beep(freq,dur,type,vol,slide){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||"square"; o.frequency.value=freq;
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide,audioCtx.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.06,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function sndJump(){beep(300,0.16,"square",0.05,620);}
+function sndFood(){beep(880,0.1,"square",0.05,1320);}
+function sndScoop(){beep(523,0.12,"square",0.06);setTimeout(function(){beep(784,0.12,"square",0.06);},90);setTimeout(function(){beep(1046,0.18,"square",0.06);},180);}
+function sndBonk(){beep(160,0.22,"sawtooth",0.07,70);}
+function sndHappy(){[523,659,784,1046].forEach(function(f,i){setTimeout(function(){beep(f,0.2,"square",0.06);},i*130);});}
+
+/* ---------- pixel helpers ---------- */
+/* every block snaps to a fine 0.5px pixel grid (3 device px at 6x)
+   — dense retro pixels, no smoothing */
+function px(x,y,w,h,c){
+  ctx.fillStyle=c;
+  ctx.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,
+    Math.max(0.5,Math.round(w*2)/2),Math.max(0.5,Math.round(h*2)/2));
+}
+function text(str,x,y,size,color,align){
+  ctx.fillStyle=color;ctx.font="900 "+size+"px 'Trebuchet MS',Verdana,sans-serif";
+  ctx.textAlign=align||"center";ctx.textBaseline="middle";ctx.fillText(str,x,y);
+}
+
+/* ---------- characters (pixel style, drawn with blocks) ---------- */
+function drawBulky(cx,feetY,opts){
+  opts=opts||{};
+  var squash=opts.squash||0;              // 0 normal, 1 flat
+  var running=opts.grounded&&opts.moving;
+  var bob=running?Math.abs(Math.sin(timeNow*14))*2:0;
+  var h=50*(1-squash*0.6), w=46*(1+squash*0.45);
+  var x=cx-w/2, y=feetY-10*(1-squash)-h-bob;   // barrel top; legs below
+  var face=opts.face||"happy";
+  var swing=running?Math.sin(timeNow*14)*3:0;
+  var raise=opts.grounded?0:-5;
+  if(squash<0.5){
+    // short wooden legs + dark teal-grey high-top sneakers, white toe caps
+    var step=running?Math.sin(timeNow*14)*6:(opts.grounded?0:4);
+    var shoes=[cx-19+step,cx+3-step];
+    px(cx-13+step,feetY-14,7,8,"#b96a2e");
+    px(cx+7-step,feetY-14,7,8,"#b96a2e");
+    for(var si=0;si<2;si++){
+      var sx=shoes[si], sy=feetY-9;
+      px(sx+1,sy-5,9,4,"#2f3f46");                 // ankle collar
+      px(sx,sy-2,16,6,"#3d4f57");                  // shoe body
+      px(sx+10,sy-1,7,5,"#fff6e8");                // white toe cap
+      px(sx-1,feetY-3,19,3,"#f3e5c8");             // cream sole
+      px(sx-1,feetY-1,19,1,"#8a7a5c");
+      for(var lace=0;lace<3;lace++)                // laces
+        px(sx+3+lace*2,sy-4+lace*2,5,1.5,"#ffffff");
+    }
+    // arms: plain wooden stubs from the barrel sides (no shirt, no shoulders)
+    for(var ai=0;ai<4;ai++){
+      px(x-1-ai*3,y+31-ai*2+swing*0.4,5,5,"#b96a2e");
+      px(x+w-4+ai*3,y+32+ai*1.5-swing*0.4,5,5,"#b96a2e");
+    }
+  }
+  // barrel body, bulging in the middle (stepped pixel edges)
+  px(x+5,y,w-10,h,"#c97b3d");
+  px(x+2,y+5,w-4,h-10,"#c97b3d");
+  px(x,y+12,w,h-24,"#c97b3d");
+  // staves: alternating warm wood, dark seams, fine grain dashes
+  for(var i=0;i<7;i++) if(i%2===0) px(x+3+i*(w-6)/7,y+3,(w-6)/7-2,h-6,"#d98e4a");
+  for(var j=1;j<7;j++) px(x+j*w/7,y+4,1.5,h-8,"rgba(122,66,24,0.55)");
+  for(var g=0;g<16;g++){
+    var gx=x+5+((g*17)%Math.max(8,w-12)), gy=y+7+((g*11)%Math.max(6,h-16));
+    px(gx,gy,1.5,4,"rgba(122,66,24,0.35)");
+  }
+  px(x+4,y+8,4,h-16,"rgba(255,226,170,0.45)");     // highlight
+  px(x+w-6,y+8,4,h-16,"rgba(90,45,12,0.35)");      // shaded edge
+  // dark metal bands with a silver sheen and rivets, top and bottom
+  var bands=[y+h*0.22,y+h*0.86];
+  for(var bi=0;bi<2;bi++){
+    var by=bands[bi];
+    px(x+1,by,w-2,5,"#2e2e33");
+    px(x+1,by,w-2,1.5,"#cfd6da");
+    px(x+w*0.32,by,w*0.24,5,"rgba(255,255,255,0.35)");
+    for(var r=0;r<5;r++) px(x+6+r*(w-12)/4,by+2,2,2,"#e8ecee");
+  }
+  // face on the barrel: thick brows, big dark oval eyes, little smirk
+  var ey=y+h*0.54;
+  if(face==="dizzy"){
+    text("×",cx-9,ey,13,"#33200f"); text("×",cx+9,ey,13,"#33200f");
+    px(cx-5,ey+9,10,2,"#33200f");
+  }else{
+    px(cx-15,ey-10,10,3.5,"#3a2410"); px(cx+5,ey-10,10,3.5,"#3a2410");
+    px(cx-14,ey-11,4,2,"#3a2410");    px(cx+11,ey-11,4,2,"#3a2410");
+    var look=(opts.look||2)*0.6;
+    [-13,4].forEach(function(off){
+      px(cx+off+1,ey-5,7,3,"#33200f");
+      px(cx+off,ey-2,9,8,"#33200f");
+      px(cx+off+1,ey+6,7,3,"#33200f");
+      px(cx+off+2+look,ey-3,3,4,"#ffffff");
+      px(cx+off+5+look,ey+2,1.5,1.5,"rgba(255,255,255,0.7)");
+    });
+    // smile with the little hook at the end, like the real Bulky
+    px(cx-9,ey+11,3,2,"#33200f");
+    px(cx-6,ey+13,11,2,"#33200f");
+    px(cx+5,ey+11,3,3,"#33200f");
+    px(cx+7,ey+9,2,3,"#33200f");
+  }
+  if(squash<0.5){
+    // left white glove: thumbs up!
+    var gx=x-17, gy=y+19+swing*0.5+raise;
+    px(gx+3,gy-10,5,11,"#ffffff");
+    px(gx+7,gy-10,1.5,11,"#d8d2c8");
+    px(gx+1,gy-2,11,3,"#ffffff");
+    px(gx,gy,13,12,"#ffffff");
+    px(gx+11,gy,2,12,"#e3ddd2");
+    px(gx+2,gy+4,9,1.5,"#d8d2c8");
+    px(gx+2,gy+8,9,1.5,"#d8d2c8");
+    // right white glove holding his big silver scoop, heaped with food
+    var hx=x+w+5, hy=y+35-swing*0.5+raise;
+    var bx2=hx-3, by2=hy-27;
+    px(bx2+2,by2-5,16,6,opts.scoopFood||"#e8b64c");
+    px(bx2+5,by2-9,10,4,opts.scoopFood||"#e8b64c");
+    px(bx2+5,by2-7,2,2,"rgba(255,255,255,0.75)");
+    px(bx2+11,by2-8,2,2,"rgba(90,50,10,0.55)");
+    px(bx2+14,by2-3,2,2,"rgba(90,50,10,0.55)");
+    px(bx2+4,by2-2,2,2,"rgba(90,50,10,0.4)");
+    px(bx2,by2,20,4,"#c9ced2");
+    px(bx2,by2,4,16,"#aeb6bc");
+    px(bx2+16,by2,4,16,"#8f979e");
+    px(bx2+4,by2+3,12,11,"#e3e7ea");
+    px(bx2+12,by2+3,4,11,"#b7bec4");
+    px(bx2+2,by2+14,16,5,"#9aa1a7");
+    px(hx+6,hy-9,5,15,"#7d848a");                  // handle
+    px(hx,hy,14,12,"#ffffff");                     // glove over the handle
+    px(hx+12,hy,2,12,"#e3ddd2");
+    px(hx+2,hy+4,10,1.5,"#d8d2c8");
+    px(hx+2,hy+8,10,1.5,"#d8d2c8");
+  }
+  /* His hat: a neat yellow-and-teal SBF cap sitting on the flat top
+     of the barrel — small brim, SBF on the panel. */
+  var capH=squash<0.5?14:6, k=capH/14;
+  var capW=w-4+6*(1-squash*0.3), capX=cx-capW/2;
+  var capBase=y+4, domeTop=capBase-capH;
+  px(capX+13,domeTop,capW-26,3*k+1,"#7fc4bd");
+  px(capX+8,domeTop+2*k,capW-16,4*k+1,"#7fc4bd");
+  px(capX+4,domeTop+5*k,capW-8,4*k+1,"#74b8b0");
+  px(capX+2,domeTop+8*k,capW-4,4*k+1,"#74b8b0");
+  px(capX+1,domeTop+11*k,capW-2,3*k+1,"#74b8b0");
+  // yellow front panel
+  px(cx-8,domeTop+1*k,16,3*k+1,"#ffd97a");
+  px(cx-10,domeTop+3*k,20,3*k+1,"#ffd97a");
+  px(cx-11,domeTop+6*k,22,3*k+1,"#ffd97a");
+  px(cx-11,domeTop+8*k,22,6*k+1,"#f6c453");
+  px(cx-12,domeTop+2*k,1.5,12*k,"#274156");        // panel seams
+  px(cx+10.5,domeTop+2*k,1.5,12*k,"#274156");
+  px(cx-7,domeTop+2*k,6,2*k+1,"rgba(255,255,255,0.55)");
+  for(var st=0;st<5;st++)                          // stitching
+    px(cx-9+st*4,domeTop+12.5*k,2.5,1.5,"rgba(39,65,86,0.45)");
+  px(cx-3,domeTop-2,6,3,"#5da9a3");                // button on top
+  // brim: yellow on top, teal underneath, sticking out past the barrel
+  px(capX-4,capBase,3,3,"#f6c453");
+  px(capX+capW+1,capBase,3,3,"#f6c453");
+  px(capX-3,capBase-1,capW+6,3.5,"#f6c453");
+  px(capX,capBase+1,capW,1,"rgba(39,65,86,0.35)");
+  px(capX-2,capBase+2.5,capW+4,2.5,"#5da9a3");
+  px(capX-2,capBase+5,capW+4,1.5,"rgba(39,65,86,0.5)");
+  if(squash<0.5) text("SBF",cx,domeTop+9,8,"#274156");
+  if(opts.shield){
+    ctx.strokeStyle="rgba(90,200,255,0.9)";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(cx,feetY-h/2-8,40+Math.sin(timeNow*6)*2,0,Math.PI*2);ctx.stroke();
+    text("⭐",cx-36,feetY-h-24,13,"#ffd23f");
+  }
+}
+
+
+function drawJar(cx,feetY,w,h,mood,fill,fillColor,anger){
+  var bob=(mood==="angry")?Math.abs(Math.sin(timeNow*16))*3:Math.abs(Math.sin(timeNow*8))*2;
+  var x=cx-w/2, y=feetY-h-bob;
+  // little running feet
+  var step=Math.sin(timeNow*16)*5;
+  px(cx-w/3+step,feetY-5,10,5,"#444"); px(cx+w/3-10-step,feetY-5,10,5,"#444");
+  px(cx-w/3+step,feetY-2,10,2,"#222"); px(cx+w/3-10-step,feetY-2,10,2,"#222");
+  // glass body
+  px(x+3,y+8,w-6,h-12,"rgba(190,230,245,0.92)");
+  px(x,y+14,w,h-24,"rgba(190,230,245,0.92)");
+  // fill inside
+  if(fill>0){
+    var fh=(h-16)*Math.min(1,fill);
+    px(x+4,feetY-6-fh,w-8,fh,fillColor);
+    px(x+4,feetY-6-fh,w-8,3,"rgba(255,255,255,0.45)");
+    for(var d=0;d<7;d++){
+      var dx=x+6+((d*13)%Math.max(8,w-14)), dy=feetY-10-((d*17)%Math.max(6,fh-6));
+      px(dx,dy,2,2,d%2?"rgba(255,255,255,0.5)":"rgba(0,0,0,0.18)");
+    }
+  }
+  // glass shine + outline steps
+  px(x+5,y+14,4,h-30,"rgba(255,255,255,0.65)");
+  px(x+11,y+16,2,h-36,"rgba(255,255,255,0.4)");
+  px(x+w-7,y+14,3,h-30,"rgba(90,140,160,0.35)");
+  for(var m=0;m<4;m++) px(x+w-12,y+18+m*(h-34)/3,6,1.5,"rgba(70,110,130,0.55)");
+  px(x+3,y+8,w-6,2,"#7fb8cc"); px(x+3,feetY-6,w-6,2,"#7fb8cc");
+  // lid
+  px(x-2,y,w+4,9,mood==="happy"?"#2a9d8f":"#d64533");
+  px(x-2,y,w+4,3,"rgba(255,255,255,0.35)");
+  for(var i=0;i<Math.floor(w/7);i++) px(x+3+i*7,y+3,2,5,"rgba(0,0,0,0.18)");
+  // face
+  var ey=y+h*0.42, ex=w*0.2;
+  if(mood==="happy"){
+    text("◠",cx-ex,ey,15,"#23404d"); text("◠",cx+ex,ey,15,"#23404d");
+    px(cx-7,ey+8,3,2,"#23404d"); px(cx+4,ey+8,3,2,"#23404d"); px(cx-4,ey+10,8,3,"#23404d");
+    px(cx-w/2+4,ey+6,6,4,"#f7a8b8"); px(cx+w/2-10,ey+6,6,4,"#f7a8b8");
+    text("♥",cx+w/2+6,y+2,13,"#ff4d8d");
+  }else if(mood==="dizzy"){
+    text("×",cx-ex,ey,14,"#23404d"); text("×",cx+ex,ey,14,"#23404d");
+    px(cx-5,ey+10,10,2,"#23404d");
+    text("⭐",cx-w/2-4,y,12,"#ffd23f"); text("⭐",cx+w/2+4,y-4,12,"#ffd23f");
+  }else{
+    // angry brows
+    for(var b=0;b<4;b++){
+      px(cx-ex-6+b*3,ey-11+b*2,4,3,"#23404d");
+      px(cx+ex+2-b*3,ey-11+b*2,4,3,"#23404d");
+    }
+    px(cx-ex-3,ey-3,6,7,"#fff"); px(cx+ex-3,ey-3,6,7,"#fff");
+    px(cx-ex-1,ey-1,3,4,"#c0392b"); px(cx+ex-1,ey-1,3,4,"#c0392b");
+    // frown + teeth
+    px(cx-6,ey+13,12,3,"#23404d");
+    px(cx-5,ey+10,3,3,"#fff"); px(cx+2,ey+10,3,3,"#fff");
+    // anger steam marks grow with level
+    var n=1+Math.floor((anger||0)/2);
+    for(var a=0;a<n;a++){
+      var ax=cx-w/2+6+a*(w-12)/Math.max(1,n-1||1);
+      if(n===1) ax=cx;
+      text("💢",ax,y-10-Math.sin(timeNow*10+a)*2,11+ (anger||0)*2,"#e4572e");
+    }
+  }
+}
+
+/* ---------- food sprites ---------- */
+function drawFood(cx,cy,kind,color,scale){
+  var s=scale||1, bobY=Math.sin(timeNow*5+cx*0.05)*2;
+  cy+=bobY;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);
+  if(kind===0){ // grain / stalk
+    px(-1,-4,3,14,"#b8862b");
+    px(-7,-12,6,5,color);px(2,-12,6,5,color);
+    px(-7,-6,6,5,color);px(2,-6,6,5,color);
+    px(-3,-16,6,5,color);
+    px(-5,-10,2,2,"rgba(255,255,255,0.6)");px(4,-4,2,2,"rgba(0,0,0,0.2)");px(-1,-14,2,2,"rgba(255,255,255,0.6)");
+  }else if(kind===1){ // nut / oval
+    px(-6,-9,12,4,color);px(-8,-5,16,9,color);px(-6,4,12,4,color);
+    px(-3,-6,3,9,"rgba(255,255,255,0.4)");
+    px(2,-2,2,6,"rgba(0,0,0,0.18)");px(-1,-10,3,2,"#5f3715");
+  }else if(kind===2){ // fruit cluster / slice
+    px(-8,-4,7,7,color);px(1,-4,7,7,color);px(-4,2,8,7,color);
+    px(-1,-11,3,6,"#4c8c3f");px(2,-13,7,4,"#5da34e");
+    px(-6,-2,2,2,"#fff");px(3,-2,2,2,"#fff");px(-2,5,2,2,"rgba(255,255,255,0.7)");
+  }else if(kind===3){ // flour sack / spice pile
+    px(-8,-2,16,11,color);px(-6,-7,12,5,color);px(-3,-11,6,4,color);
+    px(-8,7,16,2,"rgba(0,0,0,0.15)");
+    px(-8,-2,16,2,"rgba(255,255,255,0.5)");px(-5,1,10,7,"rgba(255,248,230,0.85)");
+    text("✦",0,4,9,"#c98a1b");
+  }else{ // wrapped candy
+    px(-7,-6,14,12,color);px(-7,-6,14,3,"rgba(255,255,255,0.5)");
+    px(-14,-4,7,8,color);px(7,-4,7,8,color);
+    px(-14,-4,3,8,"rgba(0,0,0,0.15)");px(11,-4,3,8,"rgba(0,0,0,0.15)");
+    px(-2,-3,4,6,"#fff");px(-5,2,3,3,"rgba(255,255,255,0.65)");px(3,-4,2,2,"rgba(0,0,0,0.15)");
+  }
+  ctx.restore();
+}
+function drawScoopPickup(cx,cy){
+  var bobY=Math.sin(timeNow*6)*3; cy+=bobY;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.4);
+  px(-11,-5,22,4,"#d9d9d9");px(-9,-1,18,4,"#bdbdbd");px(-6,3,12,3,"#9e9e9e");
+  for(var i=0;i<4;i++) px(10+i*4,-8+i*2,6,3,"#8f8f8f");
+  px(-8,-10,16,5,"#ffd23f");
+  ctx.restore();
+  text("⭐",cx,cy-20,12,"#ffd23f");
+}
+function drawBin(x,feetY,color){
+  px(x,feetY-30,36,30,"#7a4a21");
+  px(x,feetY-30,36,5,"#96622c");
+  for(var i=1;i<4;i++) px(x+i*9-1,feetY-25,2,25,"#5f3715");
+  px(x+2,feetY-38,32,9,color);
+  px(x+6,feetY-42,10,5,color);px(x+20,feetY-42,10,5,color);
+  px(x,feetY-4,36,4,"rgba(0,0,0,0.22)");
+  px(x+3,feetY-36,4,4,"rgba(255,255,255,0.5)");px(x+24,feetY-35,4,4,"rgba(0,0,0,0.15)");
+  px(x+10,feetY-18,16,9,"#fff8e6");px(x+10,feetY-18,16,2,"#e8cf9f");
+  text("BULK",x+18,feetY-13,7,"#7a4a21");
+}
+
+/* ---------- obstacles: jump them, or the jar catches Bulky! ---------- */
+function drawTippedCart(x,feetY){
+  var y=feetY-34;
+  // shadow
+  px(x+2,feetY-3,52,3,"rgba(0,0,0,0.22)");
+  // tipped basket body (lying on its side)
+  px(x+4,y+8,44,22,"rgba(200,215,225,0.55)");
+  px(x+4,y+8,44,3,"#8fa6b3"); px(x+4,y+27,44,3,"#8fa6b3");
+  px(x+4,y+8,3,22,"#8fa6b3");  px(x+45,y+8,3,22,"#8fa6b3");
+  for(var i=1;i<6;i++) px(x+4+i*7,y+10,2,18,"#a9bfca");
+  for(var j=1;j<3;j++) px(x+6,y+8+j*7,40,2,"#a9bfca");
+  // child-seat flap sticking up
+  px(x+10,y,16,9,"#d64533"); px(x+12,y+2,12,2,"#f2a18a");
+  px(x+13,y+5,3,3,"#fff"); px(x+19,y+5,3,3,"#fff");
+  // red handle bar along the ground
+  px(x+44,y+24,12,4,"#c0392b"); px(x+52,y+20,4,8,"#c0392b");
+  // wheels: one in the air, one on the floor
+  px(x+8,y+2,8,8,"#333"); px(x+10,y+4,4,4,"#bbb");
+  px(x+38,feetY-8,9,8,"#333"); px(x+40,feetY-6,4,4,"#bbb");
+  // spilled groceries beside it
+  px(x-4,feetY-6,6,6,"#ff8c42"); px(x+2,feetY-4,5,4,"#7be495");
+  px(x+50,feetY-5,6,5,"#ffd23f");
+}
+function drawRacingCart(x,feetY){
+  var y=feetY-44, spin=Math.floor(timeNow*18)%2;
+  px(x+2,feetY-3,54,3,"rgba(0,0,0,0.22)");
+  // speed lines behind it (it races left, toward Bulky)
+  for(var s=0;s<3;s++){
+    var lx=x+58+((timeNow*160+s*22)%26);
+    px(lx,y+6+s*11,14,3,"rgba(255,255,255,0.75)");
+  }
+  // basket: wide top, narrower bottom, wire grid
+  px(x+4,y+6,46,24,"rgba(200,215,225,0.5)");
+  px(x+2,y+4,50,4,"#7e97a5");
+  px(x+8,y+28,38,3,"#7e97a5");
+  for(var i=0;i<7;i++) px(x+6+i*7,y+8,2,21,"#a9bfca");
+  for(var j=1;j<3;j++) px(x+5+j*2,y+6+j*8,44-j*4,2,"#a9bfca");
+  // groceries bouncing inside
+  var bounce=Math.abs(Math.sin(timeNow*16))*3;
+  px(x+10,y-4-bounce,10,9,"#ff8c42"); px(x+22,y-7-bounce,11,11,"#7be495");
+  px(x+35,y-3-bounce,9,8,"#ffd23f");
+  px(x+13,y-2-bounce,3,3,"rgba(255,255,255,0.6)"); px(x+25,y-5-bounce,3,3,"rgba(255,255,255,0.6)");
+  // handle on the right, legs + spinning wheels
+  px(x+50,y+2,5,14,"#c0392b"); px(x+48,y,10,4,"#c0392b");
+  px(x+12,y+31,3,7,"#7e97a5"); px(x+40,y+31,3,7,"#7e97a5");
+  px(x+7,feetY-9,10,9,"#333"); px(x+36,feetY-9,10,9,"#333");
+  px(x+10,feetY-6,4,4,"#bbb");  px(x+39,feetY-6,4,4,"#bbb");
+  if(spin){px(x+11,feetY-9,2,9,"#888");px(x+40,feetY-9,2,9,"#888");}
+  else{px(x+7,feetY-5,10,2,"#888");px(x+36,feetY-5,10,2,"#888");}
+}
+function drawSpill(x,feetY,w){
+  // slippery puddle across the aisle
+  px(x+8,feetY-4,w-16,4,"rgba(70,160,200,0.85)");
+  px(x+2,feetY-2,w-4,3,"rgba(90,185,225,0.9)");
+  px(x+16,feetY-6,w-32,3,"rgba(120,205,240,0.8)");
+  // shine streaks + sparkle
+  px(x+12,feetY-3,14,2,"rgba(255,255,255,0.85)");
+  px(x+w-30,feetY-3,12,2,"rgba(255,255,255,0.7)");
+  if(Math.floor(timeNow*3)%2===0) text("✦",x+w/2,feetY-11,11,"#bfefff");
+  // droplets at the edges
+  px(x-3,feetY-3,4,3,"rgba(90,185,225,0.9)");
+  px(x+w,feetY-3,4,3,"rgba(90,185,225,0.9)");
+  px(x+w/2-2,feetY-9,4,3,"rgba(120,205,240,0.8)");
+}
+function drawBaskets(x,feetY){
+  px(x+2,feetY-3,46,3,"rgba(0,0,0,0.22)");
+  var cols=["#2a9d8f","#e4572e","#f4b942"], dark=["#1c6f64","#a83a17","#c98a1b"];
+  for(var b=0;b<3;b++){
+    var by=feetY-16-b*14, bx=x+b*2;
+    // basket body with weave holes
+    px(bx+3,by,42,14,cols[b]);
+    px(bx,by-3,48,5,dark[b]);
+    px(bx+2,by-3,44,2,"rgba(255,255,255,0.4)");
+    for(var i=0;i<6;i++) px(bx+7+i*7,by+4,4,7,"rgba(0,0,0,0.28)");
+    px(bx+3,by+11,42,3,dark[b]);
+  }
+  // handles sticking up from the top basket
+  px(x+10,feetY-58,3,12,"#6e6e6e"); px(x+35,feetY-58,3,12,"#6e6e6e");
+  px(x+10,feetY-60,28,4,"#8f8f8f");
+  px(x+18,feetY-60,12,4,"#c0392b");
+}
+function drawObstacle(o,sx){
+  if(o.type==="tipped")drawTippedCart(sx,GROUND);
+  else if(o.type==="spill")drawSpill(sx,GROUND,o.w);
+  else if(o.type==="baskets")drawBaskets(sx,GROUND);
+  else if(o.type==="honey")drawHoney(sx,GROUND,o.w);
+}
+
+function drawHoney(x,feetY,w){
+  px(x+6,feetY-5,w-12,5,"rgba(232,161,26,0.95)");
+  px(x+2,feetY-3,w-4,3,"rgba(244,183,66,0.95)");
+  px(x+14,feetY-8,w-28,4,"rgba(255,205,90,0.9)");
+  px(x+12,feetY-4,16,2,"rgba(255,255,255,0.8)");
+  px(x+w-28,feetY-4,11,2,"rgba(255,255,255,0.65)");
+  // drips + a honey dipper stuck in it
+  px(x+w/2-2,feetY-24,4,16,"#a9713f");
+  px(x+w/2-7,feetY-14,14,4,"#e8a11a");px(x+w/2-6,feetY-10,12,4,"#f4b742");
+  px(x+w/2-8,feetY-6,16,3,"#e8a11a");
+  if(Math.floor(timeNow*2)%2===0)text("🍯",x+12,feetY-14,12,"#a9713f");
+}
+function drawPeanut(cx,cy){
+  // grumpy bouncing peanut
+  px(cx-9,cy-16,18,13,"#d9a05b");px(cx-11,cy-13,22,9,"#d9a05b");
+  px(cx-8,cy-3,16,13,"#e0aa63");px(cx-10,cy,20,8,"#e0aa63");
+  px(cx-6,cy-14,3,3,"rgba(122,74,33,0.5)");px(cx+4,cy-8,3,3,"rgba(122,74,33,0.5)");
+  px(cx-5,cy+4,3,3,"rgba(122,74,33,0.5)");px(cx+3,cy+7,3,3,"rgba(122,74,33,0.5)");
+  px(cx-8,cy-11,6,2.5,"#5f3715");px(cx+2,cy-11,6,2.5,"#5f3715");
+  px(cx-6,cy-7,4,5,"#33200f");px(cx+3,cy-7,4,5,"#33200f");
+  px(cx-4,cy+3,9,2.5,"#33200f");
+  px(cx-13,cy+8,7,4,"#8a5a33");px(cx+7,cy+8,7,4,"#8a5a33"); // little feet
+}
+function drawPlatformShelf(x,y,w){
+  px(x,y,w,7,"#8a5a33");px(x,y,w,3,"#c98a4b");
+  px(x+4,y+7,6,16,"#6e4520");px(x+w-10,y+7,6,16,"#6e4520");
+  for(var i=0;i<Math.floor(w/34);i++){ // nut jars sitting on the shelf
+    var jx=x+10+i*34;
+    px(jx,y-20,18,20,"rgba(220,240,248,0.95)");
+    px(jx+2,y-13,14,13,["#a9713f","#7fae4c","#d9a05b"][i%3]);
+    px(jx-1,y-23,20,4,"#7fae4c");
+  }
+}
+function drawFlourCloud(cx,cy,w,phase){
+  var drift=Math.sin(timeNow*0.7+phase)*10;
+  var a=0.62+0.3*Math.sin(timeNow*0.9+phase); // thins out, then thickens again
+  ctx.globalAlpha=Math.max(0.35,a);
+  for(var i=0;i<7;i++){
+    var bx=cx-w/2+drift+i*(w/6), by=cy+Math.sin(phase+i*1.7)*7;
+    px(bx-17,by-11,34,22,"#ffffff");
+    px(bx-11,by-17,22,10,"#ffffff");
+    px(bx-13,by+7,26,7,"#efe9ff");
+  }
+  ctx.globalAlpha=1;
+}
+function drawTutorialSign(x,line1,line2){
+  px(x+34,GROUND-52,5,52,"#8a5a33");
+  px(x,GROUND-92,74,42,"#fff8e6");px(x,GROUND-92,74,4,"#f4b942");
+  px(x,GROUND-54,74,4,"#f4b942");
+  text(line1,x+37,GROUND-78,11,"#7a4a21");
+  text(line2,x+37,GROUND-64,11,"#e4572e");
+}
+
+/* ---------- background ---------- */
+function drawBackground(lvl,cam){
+  px(0,0,W,GROUND,lvl.wall);
+  // wall stripes
+  for(var i=0;i<12;i++){
+    var sx=((i*64-(cam*0.3)%64)+W)%W-32;
+    px(sx,0,30,GROUND,lvl.wall2);
+  }
+  // dithered pixel wallpaper dots
+  for(var dy=8;dy<GROUND-40;dy+=16)
+    for(var dx=((dy/16)%2)*8;dx<W;dx+=16)
+      px(dx-((cam*0.2)%16),dy,3,3,"rgba(0,0,0,0.07)");
+  if(levelIdx===0){ // sunny windows over the wide grains aisle
+    for(var wn=0;wn<3;wn++){
+      var wx=((wn*210-(cam*0.25)%630)+630)%630-70;
+      px(wx,14,86,54,"#fff6cf");px(wx+4,18,78,46,"#bfe8ff");
+      px(wx+40,18,4,46,"#fff6cf");px(wx+4,38,78,4,"#fff6cf");
+      text("☀",wx+24,30,17,"#f4b942");
+      px(wx+10,52,26,8,"rgba(255,255,255,0.85)");px(wx+50,26,22,7,"rgba(255,255,255,0.8)");
+    }
+  }
+  if(levelIdx===3){ // narrow aisle: spice shelves crowd in from the top
+    px(0,0,W,26,"#5f5180");
+    for(var sp=0;sp<14;sp++){
+      var spx=((sp*38-(cam*0.7)%532)+532)%532-20;
+      var spc=["#d64533","#e8a13a","#a0522d","#7fae4c","#e8ddff"][sp%5];
+      px(spx,4,18,18,"rgba(220,240,248,0.95)");px(spx+2,10,14,12,spc);px(spx-1,2,20,4,spc);
+    }
+    px(0,26,W,4,"#463a63");
+  }
+  if(levelIdx===4){ // candy stripes
+    for(var cs=0;cs<16;cs++){
+      var csx=((cs*40)%640)-40;
+      if(cs%2===0)px(csx,0,20,16,"rgba(255,77,141,0.35)");
+    }
+  }
+  // shelves with jars (parallax)
+  for(var row=0;row<2;row++){
+    var sy=52+row*64;
+    px(0,sy+34,W,6,"#8a5a33");
+    px(0,sy+40,W,3,"rgba(0,0,0,0.18)");
+    for(var j=0;j<12;j++){
+      var jx=((j*54+row*27-(cam*0.55)%648)+648)%648-54;
+      var cols=["#ff8c42","#7be495","#4dc9ff","#ffd23f","#ff7eb0","#b49ae0"];
+      px(jx-2,sy+4,24,32,"#5a4632");                       // dark pixel outline
+      px(jx,sy+6,20,28,"rgba(220,240,248,0.95)");
+      px(jx+2,sy+16,16,18,cols[(j+row*3)%cols.length]);
+      px(jx+4,sy+20,3,3,"rgba(255,255,255,0.7)");          // chunky sparkle pixels
+      px(jx+11,sy+25,3,3,"rgba(0,0,0,0.18)");
+      px(jx-1,sy,22,7,cols[(j+row*3+2)%cols.length]);
+      px(jx+3,sy+8,3,12,"rgba(255,255,255,0.8)");
+      px(jx+5,sy+21,10,7,"rgba(255,248,230,0.92)");
+      px(jx+7,sy+23,6,1.5,"#b08968");px(jx+7,sy+25,6,1.5,"#d8b98a");
+    }
+  }
+  // hanging sign
+  px(196,90,88,4,"#8a5a33");
+  px(188,94,104,24,"#fff8e6");px(188,94,104,3,"#e8cf9f");
+  px(200,84,3,10,"#6e4520");px(277,84,3,10,"#6e4520");
+  px(188,94,104,24,"rgba(0,0,0,0)");px(190,96,100,2,"#f4b942");px(190,114,100,2,"#f4b942");
+  text(LEVEL_INFO[levelIdx].sign,240,103,10,"#7a4a21");
+  text(LEVEL_INFO[levelIdx].sign2,240,112,8.5,"#e4572e");
+  // floor
+  px(0,GROUND,W,H-GROUND,lvl.floor);
+  px(0,GROUND,W,4,"rgba(255,255,255,0.25)");
+  for(var f=0;f<16;f++){
+    var fx=((f*40-(cam%40))+W)%W-40;
+    px(fx,GROUND+8,3,H-GROUND-8,lvl.floor2);
+  }
+  px(0,GROUND+22,W,3,lvl.floor2);
+  for(var t2=0;t2<24;t2++){
+    var tx=((t2*40-(cam%80))+W)%W-40;
+    if(t2%2===0)px(tx,GROUND+12,20,9,"rgba(255,255,255,0.10)");
+  }
+  px(0,GROUND+5,W,2,"rgba(255,255,255,0.35)"); // aisle shine line
+}
+
+/* ---------- particles / toast ---------- */
+function burst(x,y,colors,n,spread){
+  for(var i=0;i<(n||14);i++){
+    particles.push({x:x,y:y,vx:(Math.random()-0.5)*(spread||160),vy:-Math.random()*170-30,
+      life:0.7+Math.random()*0.6,t:0,c:colors[i%colors.length],s:3+Math.random()*4});
+  }
+}
+function showToast(msg){toast=msg;toastT=2.2;}
+function updateParticles(dt){
+  for(var i=particles.length-1;i>=0;i--){
+    var p=particles[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=420*dt;
+    if(p.t>p.life)particles.splice(i,1);
+  }
+}
+function drawParticles(){
+  particles.forEach(function(p){px(p.x,p.y,p.s,p.s,p.c);});
+}
+
+/* ---------- HUD / overlay ---------- */
+function updateHUD(){
+  var lvl=LEVELS[levelIdx];
+  hudLevel.textContent=lvl.name;
+  hudFood.textContent=lvl.emoji+" "+collected+" / "+lvl.need+(collected>=lvl.need?" ✓":"");
+  hudShield.className="pill shield"+(shield?" on":"");
+  moveBtns.className="moveBtns"+((state==="playing"||state==="paused")?" on":"");
+  var hints=[
+    "Hold <b>▶</b> (or →) to run, <b>JUMP</b> (tap / SPACE) for food and over the bins. Follow the signs!",
+    "Hold <b>▶</b> to run, <b>JUMP</b> onto the <b>shelves</b> for nuts — and dodge the <b>bouncing peanuts!</b>",
+    "Jump the <b>sticky honey</b> or it slows Bulky down — and watch for <b>racing carts!</b>",
+    "Keep running through the <b>spice-sneeze gusts</b>, and guess what's hiding in the <b>flour clouds!</b>",
+    "Boss level! The <b>conveyor floor</b> pulls Bulky to the middle — <b>JUMP</b> right over the Big Canister when it charges!"
+  ];
+  hint.innerHTML=hints[levelIdx];
+}
+function showOverlay(html){overlay.innerHTML='<div class="card">'+html+'</div>';overlay.className="overlay show";}
+function hideOverlay(){overlay.className="overlay";overlay.innerHTML="";}
+
+function menuScreen(){
+  state="menu";levelIdx=0;collected=0;shield=false;particles=[];
+  keys.left=false;keys.right=false;camX=0;
+  player={x:150,y:GROUND-50,w:36,h:50,vy:0,grounded:true};
+  jar={x:330,mood:"angry"};
+  updateHUD();
+  var btns=LEVELS.map(function(l,i){
+    return '<button class="lvlbtn" data-lvl="'+i+'">'+(i+1)+'<span>'+l.short+'</span></button>';
+  }).join("");
+  showOverlay(
+    "<h1>Bulky Game</h1>"+
+    "<p>The empty jars are <b>SO mad</b>… because they're <b>empty!</b> Run, jump, grab the food, and fill each jar to make it happy — but don't get <b>SQUASHED!</b></p>"+
+    '<button class="bigbtn" id="startBtn">▶ Start Level 1</button>'+
+    '<div class="levels">'+btns+"</div>"+
+    '<p class="small">⭐ Scoops are power-ups: a Scoop Shield saves you once!<br>Level 5 is the Big Canister boss — jump over it again and again!</p>'
+  );
+  document.getElementById("startBtn").onclick=function(){introLevel(0);};
+  Array.prototype.forEach.call(overlay.querySelectorAll("[data-lvl]"),function(b){
+    b.onclick=function(){introLevel(parseInt(b.getAttribute("data-lvl"),10));};
+  });
+}
+
+function introLevel(idx){
+  levelIdx=idx;setupLevel(idx);state="intro";stateT=0;updateHUD();
+  var lvl=LEVELS[idx];
+  if(idx<4){
+    showOverlay(
+      "<h2>"+lvl.emoji+" "+lvl.name+"</h2>"+
+      "<p>Collect <b>"+lvl.foods.join(", ")+"</b> — you need <b>"+lvl.need+"</b> to fill the jar.</p>"+
+      "<p>"+LEVEL_INFO[idx].blurb+"</p>"+
+      "<p><b>You</b> make Bulky run: hold <b>▶</b> (or →), and <b>JUMP</b> for the food. If anything stops him, the jar catches him. The empty jar is chasing him"+(idx>0?" — and it's <b>bigger and madder</b> than the last one!":"!")+" If it catches Bulky… <b>SQUASH</b> and restart!</p>"+
+      '<button class="bigbtn green" id="goBtn">GO! ▶</button>'+
+      '<button class="bigbtn plain" id="menuBtn">Menu</button>'
+    );
+  }else{
+    showOverlay(
+      "<h2>🍬 Level 5 · Candy Boss!</h2>"+
+      "<p>The <b>Big Canister</b> is the biggest, maddest jar of all!</p>"+
+      "<p>Run with <b>◀ ▶</b>, jump <b>right over it</b> every time it charges, and grab <b>20 candies</b>. Then one last jump over the top fills it up — and you win!</p>"+
+      "<p>"+LEVEL_INFO[4].blurb+"</p>"+
+      '<button class="bigbtn green" id="goBtn">GO! ▶</button>'+
+      '<button class="bigbtn plain" id="menuBtn">Menu</button>'
+    );
+  }
+  document.getElementById("goBtn").onclick=startPlay;
+  document.getElementById("menuBtn").onclick=menuScreen;
+}
+
+function setupLevel(idx){
+  var lvl=LEVELS[idx], rnd=mulberry(1234+idx*777);
+  collected=0;shield=false;invuln=0;camX=0;particles=[];toast="";toastT=0;shake=0;fillPct=0;
+  jarDelay=1.6;slowT=0;keys.left=false;keys.right=false;
+  player={x:140,y:GROUND-50,w:36,h:50,vy:0,grounded:true,face:1,squash:0,moving:false};
+  foods=[];bins=[];scoops=[];boss=null;obstacles=[];racingCarts=[];squashReason="";
+  platforms=[];peanuts=[];clouds=[];gustT=5.5;gustActive=0;gustWarned=false;
+  cartTimer=(idx===3)?2.6:4.5;
+  if(idx<4){
+    trackLen=lvl.length;gap=132;
+    jar={x:player.x+18-gap,mood:"angry"};
+    for(var i=0;i<lvl.total;i++){
+      var fx=420+i*(lvl.length-700)/lvl.total+rnd()*60;
+      var high=i%3!==0;
+      foods.push({x:fx,y:high?GROUND-86-rnd()*22:GROUND-44,kind:idx%4,sub:i%3,taken:false});
+    }
+    /* each level's obstacles differ, spaced so each jump is fair */
+    var oPools=[
+      ["tipped","spill"],                                   // L1: gentle, mostly bins
+      ["baskets","spill","tipped"],                         // L2: shelves + peanuts do the work
+      ["honey","spill","honey","tipped","honey","baskets"], // L3: sticky honey everywhere
+      ["baskets","spill","tipped","baskets","spill"]        // L4: dense, in a narrow aisle
+    ];
+    var oSpacing=[880,620,520,470][idx];
+    var oTypes=oPools[idx];
+    var oDims={tipped:{w:54,h:30},spill:{w:68,h:6},baskets:{w:48,h:40},honey:{w:76,h:6}};
+    var ox=980, oi=idx;
+    while(ox<lvl.length-300){
+      var ot=oTypes[oi%oTypes.length];
+      obstacles.push({type:ot,x:ox,w:oDims[ot].w,h:oDims[ot].h,noted:false});
+      ox+=oSpacing+rnd()*90; oi++;
+    }
+    var binEvery=(idx===0)?340:430; // L1 is mostly bins
+    for(var b=0;b<Math.floor(lvl.length/binEvery);b++){
+      var bx=760+b*binEvery+rnd()*110;
+      var nearObstacle=obstacles.some(function(o){return Math.abs(bx-o.x)<250;});
+      if(!nearObstacle)bins.push({x:bx,hit:false});
+    }
+    if(idx===1){
+      /* shelf platforms: low shelf, then a high shelf reachable from it */
+      var px0=900;
+      while(px0<lvl.length-500){
+        platforms.push({x:px0,y:GROUND-58,w:150});
+        platforms.push({x:px0+185,y:GROUND-96,w:140});
+        px0+=980+rnd()*160;
+      }
+      /* move every second food up onto the shelves */
+      var onShelf=0;
+      foods.forEach(function(f,i){
+        if(i%2===0&&platforms.length){
+          var pl=platforms[onShelf%platforms.length];onShelf++;
+          f.x=pl.x+30+(i*37)%Math.max(40,pl.w-60);
+          f.y=pl.y-30;
+        }
+      });
+      /* bouncing peanuts between the shelves */
+      for(var pn=0;pn<7;pn++){
+        var pnx=1250+pn*760+rnd()*140;
+        var clash=obstacles.some(function(o){return Math.abs(pnx-o.x)<230;});
+        if(!clash&&pnx<lvl.length-350)peanuts.push({x:pnx,phase:rnd()*6.28});
+      }
+    }
+    if(idx===3){
+      /* flour clouds drift over most obstacles, hiding them briefly */
+      obstacles.forEach(function(o,i){
+        if(i%4!==3)clouds.push({x:o.x+o.w/2,y:GROUND-42,w:150,phase:i*1.37});
+      });
+    }
+    /* no low food inside an obstacle — that food is a jump reward */
+    foods.forEach(function(f){
+      obstacles.forEach(function(o){
+        if(f.x>o.x-14&&f.x<o.x+o.w+14)f.y=GROUND-94;
+      });
+    });
+    scoops.push({x:lvl.length*0.22,y:GROUND-104,taken:false});
+    scoops.push({x:lvl.length*0.5,y:GROUND-104,taken:false});
+    scoops.push({x:lvl.length*0.78,y:GROUND-104,taken:false});
+  }else{
+    jar={x:390,mood:"angry"};
+    boss={x:390,y:GROUND-lvl.jarH,w:lvl.jarW,h:lvl.jarH,mode:"wait",t:1.1,dir:-1,vx:0,
+          candies:0,active:[],spawned:0,final:false,dodges:0,scoopGiven:false,prevSide:1};
+    spawnCandies();
+  }
+}
+var CANDY_SPOTS=[[70,196],[410,196],[240,150],[120,120],[360,120],[240,196],[60,140],[420,140],[180,90],[300,90],[240,120],[90,196],[390,196],[240,170]];
+function spawnCandies(){
+  while(boss.active.length<3&&boss.spawned<LEVELS[4].need){
+    var s=CANDY_SPOTS[boss.spawned%CANDY_SPOTS.length];
+    boss.active.push({x:s[0],y:s[1],sub:boss.spawned%4});
+    boss.spawned++;
+  }
+}
+function startPlay(){
+  hideOverlay();state="playing";stateT=0;updateHUD();beep(660,0.1,"square",0.05);
+  if(levelIdx<4)showToast("Hold ▶ to run! JUMP for the food!");
+}
+
+/* ---------- gameplay: chase levels ---------- */
+function jump(){
+  if(state==="playing"&&player.grounded){
+    player.vy=-452;player.grounded=false;sndJump();
+    burst(player.x+18-(levelIdx<4?camX:0),player.y+player.h,["#ffffff","#e8cf9f"],6,90);
+  }
+}
+function extendTrack(){
+  var lvl=LEVELS[levelIdx], rnd=mulberry(Date.now()%100000);
+  var start=trackLen;
+  trackLen+=950;
+  for(var i=0;i<6;i++){
+    foods.push({x:start+160+i*140,y:i%2?GROUND-92:GROUND-46,kind:levelIdx%4,sub:i%3,taken:false});
+  }
+  bins.push({x:start+300,hit:false});
+  var ePools=[["tipped","spill"],["baskets","spill"],["honey","spill","honey"],["baskets","tipped","spill"]];
+  var eTypes=ePools[levelIdx];
+  var et=eTypes[obstacles.length%eTypes.length];
+  var eDims={tipped:{w:54,h:30},spill:{w:68,h:6},baskets:{w:48,h:40},honey:{w:76,h:6}};
+  obstacles.push({type:et,x:start+640,w:eDims[et].w,h:eDims[et].h,noted:false});
+  if(levelIdx===3)clouds.push({x:start+640+eDims[et].w/2,y:GROUND-42,w:150,phase:obstacles.length*1.37});
+  showToast("Need "+(lvl.need-collected)+" more — keep going, Bulky!");
+}
+function triggerSquash(reason){
+  if(invuln>0||state!=="playing")return false;
+  if(shield){
+    shield=false;invuln=1.6;jarDelay=1.2;jar.mood="dizzy";sndScoop();shake=4;
+    jar.x=player.x+18-150;gap=150;
+    showToast("⭐ Scoop Shield saved Bulky!");
+    burst(player.x+18-camX,player.y+10,["#7fd4ff","#ffd23f","#ffffff"],20,200);
+    setTimeout(function(){if(jar)jar.mood="angry";},900);
+    updateHUD();return false;
+  }
+  squashReason=reason;
+  state="squashed";stateT=0;sndBonk();shake=8;keys.left=false;keys.right=false;
+  return true;
+}
+function catchBulky(){triggerSquash("jar");}
+function updateChase(dt){
+  var lvl=LEVELS[levelIdx];
+  /* YOU control Bulky: hold right/left to run. He does not move on his own. */
+  var runSpeed=lvl.speed+42, vx=0;
+  if(keys.left){vx=-runSpeed;player.face=-1;}
+  if(keys.right){vx=runSpeed;player.face=1;}
+  if(slowT>0){slowT-=dt;vx*=0.35;}
+  /* L4 spice-sneeze gusts shove Bulky backwards */
+  if(levelIdx===3){
+    if(gustActive>0){
+      gustActive-=dt;vx-=82;
+      if(Math.random()<0.8)particles.push({x:player.x-camX+70,y:player.y+Math.random()*44,
+        vx:-230,vy:0,life:0.4,t:0,c:"#d64533",s:3});
+    }else{
+      gustT-=dt;
+      if(gustT<0.9&&!gustWarned){gustWarned=true;showToast("🤧 Spice in the air… ACHOO coming!");}
+      if(gustT<=0){gustActive=1.15;gustT=6+Math.random()*2.5;gustWarned=false;
+        showToast("🤧 ACHOO! Spice gust!");beep(700,0.25,"sawtooth",0.05,240);}
+    }
+  }
+  player.moving=vx!==0;
+  player.x+=vx*dt;
+  if(player.x<24)player.x=24;
+  // jump physics (+ one-way shelf platforms on L2)
+  var prevBottom=player.y+player.h;
+  player.vy+=1150*dt;player.y+=player.vy*dt;
+  player.grounded=false;
+  if(player.y>=GROUND-player.h){player.y=GROUND-player.h;player.vy=0;player.grounded=true;}
+  platforms.forEach(function(pl){
+    if(player.vy>=0&&player.x+player.w>pl.x+4&&player.x<pl.x+pl.w-4&&
+       prevBottom<=pl.y+7&&player.y+player.h>=pl.y){
+      player.y=pl.y-player.h;player.vy=0;player.grounded=true;
+    }
+  });
+  // camera follows Bulky
+  var maxCam=Math.max(0,trackLen-330);
+  camX=Math.max(0,Math.min(maxCam,player.x-140));
+  var pcx=player.x+18, pcy=player.y+25;
+  // the jar chases: it only gains when you slow down, stop, or bonk a bin
+  gap=pcx-jar.x;
+  if(jarDelay>0){jarDelay-=dt;}
+  else{
+    var jarSpeed=lvl.speed;
+    if(gap>125)jarSpeed+=(gap-125)*2.5;   // keeps the jar in the picture
+    if(invuln>0)jarSpeed*=0.55;
+    jar.x+=jarSpeed*dt;
+  }
+  gap=pcx-jar.x;
+  if(invuln>0)invuln-=dt;
+  foods.forEach(function(f){
+    if(f.taken)return;
+    if(Math.abs(f.x-pcx)<34&&Math.abs(f.y-pcy)<40){
+      f.taken=true;collected++;jar.x-=4;sndFood();
+      burst(f.x-camX,f.y,[lvl.foodColors[f.sub],"#ffffff","#ffd23f"],12,150);
+      if(collected===lvl.need)showToast("That's enough food! Get to the finish! 🏁");
+      updateHUD();
+    }
+  });
+  scoops.forEach(function(s){
+    if(s.taken)return;
+    if(Math.abs(s.x-pcx)<36&&Math.abs(s.y-pcy)<42){
+      s.taken=true;shield=true;jar.x-=18;sndScoop();
+      showToast("⭐ Scoop Shield! It saves you once!");
+      burst(s.x-camX,s.y,["#ffd23f","#7fd4ff","#ffffff"],18,190);
+      updateHUD();
+    }
+  });
+  bins.forEach(function(b){
+    if(!b.hit&&b.x<pcx+16&&b.x+36>pcx-16&&player.y+player.h>GROUND-26){
+      b.hit=true;slowT=0.8;shake=6;sndBonk();
+      showToast("Bonk! The jar is catching up!");
+      burst(pcx-camX,GROUND-20,["#c98a4b","#ffffff"],10,140);
+    }
+  });
+  /* --- obstacles: anything that stops Bulky lets the jar catch him --- */
+  var pBottom=player.y+player.h, pL=player.x+6, pR=player.x+30;
+  for(var oi2=0;oi2<obstacles.length;oi2++){
+    var o=obstacles[oi2];
+    if(pR<=o.x+6||pL>=o.x+o.w-6)continue;
+    if(o.type==="honey"){
+      if(pBottom>=GROUND-2&&pcx>o.x+6&&pcx<o.x+o.w-6){
+        slowT=Math.max(slowT,0.22); // sticky! the jar gains while Bulky wades
+        if(!o.noted){o.noted=true;showToast("🍯 Sticky honey! Jump it!");sndBonk();}
+        if(Math.random()<0.5)burst(pcx-camX,GROUND-4,["#f4b742","#e8a11a"],2,60);
+      }
+    }else if(o.type==="spill"){
+      if(pBottom>=GROUND-2&&pcx>o.x+8&&pcx<o.x+o.w-8){
+        burst(pcx-camX,GROUND-6,["#7fd4ff","#ffffff"],16,170);
+        if(triggerSquash("spill"))return;
+      }
+    }else if(pBottom>GROUND-o.h+4){
+      burst(pcx-camX,GROUND-24,["#c9d6de","#ffffff","#ffd23f"],14,160);
+      if(triggerSquash(o.type))return;
+    }
+  }
+  /* --- bouncing peanuts (L2) --- */
+  for(var pni=0;pni<peanuts.length;pni++){
+    var pnut=peanuts[pni];
+    var pny=GROUND-16-Math.abs(Math.sin(timeNow*2.6+pnut.phase))*62;
+    if(Math.abs(pnut.x-pcx)<30&&Math.abs(pny-pcy)<38){
+      burst(pcx-camX,pcy,["#d9a05b","#ffffff"],14,160);
+      if(triggerSquash("peanut"))return;
+    }
+  }
+  /* --- shopping carts racing toward Bulky (never on L1) --- */
+  if(levelIdx===0)cartTimer=999;
+  cartTimer-=dt;
+  if(cartTimer<=0&&racingCarts.length===0){
+    var blockedAhead=obstacles.some(function(o){
+      return o.x>player.x+60&&o.x<player.x+540;
+    });
+    if(blockedAhead||player.x>trackLen-560){
+      cartTimer=1.2; // never stack a racing cart on a static obstacle
+    }else{
+      racingCarts.push({x:player.x+580,w:56,h:38,speed:64+levelIdx*13});
+      cartTimer=[999,7.5,4.2,6.2][levelIdx]; // L3 carts come often
+      showToast("Cart racing toward Bulky — JUMP over it!");
+      beep(520,0.14,"square",0.05,760);
+    }
+  }
+  for(var ci=racingCarts.length-1;ci>=0;ci--){
+    var cart=racingCarts[ci];
+    cart.x-=cart.speed*dt;
+    if(cart.x<player.x-280){racingCarts.splice(ci,1);continue;}
+    if(pR>cart.x+6&&pL<cart.x+cart.w-6&&pBottom>GROUND-cart.h+4){
+      burst(pcx-camX,GROUND-26,["#c9d6de","#ff8c42","#ffffff"],18,190);
+      racingCarts.splice(ci,1);
+      if(triggerSquash("racing"))return;
+    }
+  }
+  gap=pcx-jar.x;
+  if(gap<=40+levelIdx*2&&invuln<=0){catchBulky();return;}
+  if(player.x>=trackLen){
+    if(collected>=lvl.need){
+      state="filling";stateT=0;fillPct=0;jar.mood="angry";sndHappy();
+      keys.left=false;keys.right=false;updateHUD();
+    }else{
+      extendTrack();
+    }
+  }
+}
+
+/* ---------- gameplay: boss arena ---------- */
+var PLATFORMS=[{x:36,y:178,w:118},{x:326,y:178,w:118},{x:182,y:124,w:116}];
+function bossSquash(){
+  if(shield){
+    shield=false;invuln=1.8;boss.mode="stunned";boss.t=1.4;boss.vx=0;sndScoop();
+    showToast("⭐ Scoop Shield saved Bulky!");
+    burst(player.x+18,player.y+10,["#7fd4ff","#ffd23f"],20,200);
+    updateHUD();return;
+  }
+  squashReason="boss";
+  state="squashed";stateT=0;sndBonk();shake=9;keys.left=false;keys.right=false;
+}
+function updateBoss(dt){
+  var lvl=LEVELS[4];
+  // move
+  var vx=0;
+  if(keys.left){vx=-198;player.face=-1;}
+  if(keys.right){vx=198;player.face=1;}
+  /* candy conveyor floor: belts pull Bulky toward the middle */
+  if(player.grounded&&player.y+player.h>=GROUND-1){
+    var ccx=player.x+18;
+    if(ccx>24&&ccx<196)vx+=54;
+    else if(ccx>284&&ccx<456)vx-=54;
+  }
+  player.moving=vx!==0;
+  player.x+=vx*dt;
+  if(player.x<26)player.x=26;
+  if(player.x>W-62)player.x=W-62;
+  var prevBottom=player.y+player.h;
+  player.vy+=1150*dt;player.y+=player.vy*dt;
+  player.grounded=false;
+  if(player.y>=GROUND-player.h){player.y=GROUND-player.h;player.vy=0;player.grounded=true;}
+  PLATFORMS.forEach(function(p){
+    if(player.vy>=0&&player.x+player.w>p.x+4&&player.x<p.x+p.w-4&&
+       prevBottom<=p.y+6&&player.y+player.h>=p.y){
+      player.y=p.y-player.h;player.vy=0;player.grounded=true;
+    }
+  });
+  if(invuln>0)invuln-=dt;
+  var pcx=player.x+18,pcy=player.y+25;
+  // candies
+  for(var i=boss.active.length-1;i>=0;i--){
+    var c=boss.active[i];
+    if(Math.abs(c.x-pcx)<34&&Math.abs(c.y-pcy)<40){
+      boss.active.splice(i,1);collected++;boss.candies++;sndFood();
+      burst(c.x,c.y,[lvl.foodColors[c.sub],"#ffffff","#ffd23f"],14,160);
+      if(collected>=LEVELS[4].need&&!boss.final){
+        boss.final=true;showToast("🍬 All the candy! ONE LAST JUMP over the Big Canister!");
+        sndScoop();
+      }else if((collected===5||collected===11||collected===17)&&!boss.scoopGiven){
+        boss.scoopGiven=true;scoops=[{x:240,y:86,taken:false}];
+        showToast("A scoop appeared up top! ⭐");
+      }
+      spawnCandies();updateHUD();
+    }
+  }
+  scoops.forEach(function(s){
+    if(!s.taken&&Math.abs(s.x-pcx)<36&&Math.abs(s.y-pcy)<42){
+      s.taken=true;shield=true;boss.scoopGiven=false;sndScoop();showToast("⭐ Scoop Shield!");updateHUD();
+    }
+  });
+  // boss brain
+  boss.t-=dt;
+  var bcx=boss.x+boss.w/2;
+  if(boss.mode==="wait"){
+    boss.dir=(pcx<bcx)?-1:1;
+    if(boss.t<=0){boss.mode="telegraph";boss.t=0.75;beep(220,0.15,"sawtooth",0.05,180);}
+  }else if(boss.mode==="telegraph"){
+    boss.dir=(pcx<bcx)?-1:1;
+    if(boss.t<=0){
+      boss.mode="charge";
+      boss.vx=boss.dir*(205+Math.min(collected,10)*7+(boss.final?35:0));
+      beep(140,0.3,"sawtooth",0.06,90);
+    }
+  }else if(boss.mode==="charge"){
+    boss.x+=boss.vx*dt;
+    if(Math.random()<0.5)burst(boss.x+boss.w/2,GROUND-4,["#d9b8cc"],1,60);
+    if(boss.x<=10){boss.x=10;boss.mode="stunned";boss.t=0.9;shake=5;sndBonk();}
+    if(boss.x>=W-boss.w-10){boss.x=W-boss.w-10;boss.mode="stunned";boss.t=0.9;shake=5;sndBonk();}
+  }else if(boss.mode==="stunned"){
+    if(boss.t<=0){boss.mode="wait";boss.t=Math.max(0.35,0.95-collected*0.05);}
+  }
+  jar.x=boss.x+boss.w/2;
+  // jump-over detection: crossed the canister's middle while airborne above it
+  bcx=boss.x+boss.w/2;
+  var side=pcx<bcx?-1:1;
+  if(boss.mode==="charge"&&side!==boss.prevSide&&!player.grounded&&player.y+player.h<boss.y+26){
+    boss.dodges++;
+    burst(pcx,player.y+player.h,["#ffd23f","#ffffff"],10,130);
+    if(boss.final){
+      state="filling";stateT=0;fillPct=0;sndHappy();keys.left=false;keys.right=false;updateHUD();
+      showToast("🎉 You did it! Filling the Big Canister!");
+      return;
+    }else{
+      showToast("Nice jump over! 🙌");
+      beep(990,0.12,"square",0.05,1320);
+    }
+  }
+  boss.prevSide=side;
+  // collision
+  var overlap=player.x<boss.x+boss.w-8&&player.x+player.w>boss.x+8&&
+              player.y+player.h>boss.y+8&&player.y<boss.y+boss.h;
+  if(overlap&&invuln<=0){
+    if(player.vy>60&&player.y+player.h<boss.y+30){
+      // bounce off the lid!
+      player.vy=-400;player.grounded=false;sndJump();
+      showToast("Boing! Off the lid! 🎩");
+      burst(pcx,boss.y,["#ffffff","#ffd23f"],10,130);
+      if(boss.final){
+        state="filling";stateT=0;fillPct=0;sndHappy();keys.left=false;keys.right=false;updateHUD();return;
+      }
+    }else{
+      bossSquash();
+    }
+  }
+}
+
+/* ---------- filling / squashed / complete ---------- */
+function updateFilling(dt){
+  stateT+=dt;
+  fillPct=Math.min(1,stateT/1.7);
+  player.moving=false;
+  player.vy+=1150*dt;player.y+=player.vy*dt;
+  if(player.y>=GROUND-player.h){player.y=GROUND-player.h;player.vy=0;player.grounded=true;}
+  if(Math.random()<0.7){
+    var lvl=LEVELS[levelIdx];
+    particles.push({x:player.x+44-(levelIdx<4?camX:0),y:player.y-6,vx:70+Math.random()*40,vy:-40,
+      life:0.55,t:0,c:lvl.foodColors[Math.floor(Math.random()*lvl.foodColors.length)],s:4});
+  }
+  if(stateT>2.3){
+    jar.mood="happy";
+    if(levelIdx===4){winScreen();}
+    else{completeScreen();}
+  }
+}
+function completeScreen(){
+  state="complete";sndHappy();updateHUD();
+  burst(240,110,["#ff4d8d","#ffd23f","#7be495","#4dc9ff"],40,260);
+  var lvl=LEVELS[levelIdx];
+  showOverlay(
+    "<h2>🎉 The jar is HAPPY!</h2>"+
+    "<p>Bulky filled it with <b>"+collected+" "+lvl.foods.join(", ").toLowerCase()+"</b>. It was only mad because it was empty!</p>"+
+    "<p>Next jar is bigger… and madder. 😠</p>"+
+    '<button class="bigbtn green" id="nextBtn">Next: '+LEVELS[levelIdx+1].name+' ▶</button><br>'+
+    '<button class="bigbtn plain" id="menuBtn2">Menu</button>'
+  );
+  document.getElementById("nextBtn").onclick=function(){introLevel(levelIdx+1);};
+  document.getElementById("menuBtn2").onclick=menuScreen;
+}
+function winScreen(){
+  state="win";sndHappy();updateHUD();
+  burst(240,90,["#ff4d8d","#ffd23f","#7be495","#4dc9ff","#ff8c42"],60,300);
+  showOverlay(
+    "<h2>🏆 YOU WIN!</h2>"+
+    "<p>The <b>Big Canister</b> is full of candy and <b>SO happy!</b></p>"+
+    "<p>Bulky filled every jar. They were never really mean — they were just empty. ♥</p>"+
+    '<button class="bigbtn green" id="againBtn">▶ Play Again</button>'+
+    '<button class="bigbtn plain" id="menuBtn3">Menu</button>'
+  );
+  document.getElementById("againBtn").onclick=function(){introLevel(0);};
+  document.getElementById("menuBtn3").onclick=menuScreen;
+}
+function squashedScreen(){
+  updateHUD();
+  var why={
+    jar:"The angry jar caught Bulky and jumped on him!",
+    tipped:"A <b>tipped-over shopping cart</b> blocked Bulky — and the angry jar caught him!",
+    racing:"A <b>racing shopping cart</b> smashed into Bulky — and the angry jar caught him!",
+    spill:"Bulky <b>slipped on a spill</b> — and the angry jar caught him!",
+    baskets:"A stack of <b>carrying baskets</b> blocked Bulky — and the angry jar caught him!",
+    peanut:"A <b>bouncing peanut</b> bonked Bulky — and the angry jar caught him!",
+    boss:"The Big Canister jumped on Bulky!"
+  }[squashReason]||"The angry jar jumped on Bulky!";
+  showOverlay(
+    "<h2>💥 SQUASH!</h2>"+
+    "<p>"+why+" He's okay — just a little flat.</p>"+
+    "<p>Remember: it only wants to be filled up. Try again!</p>"+
+    '<button class="bigbtn" id="retryBtn">↻ Restart '+(levelIdx===4?"the Boss Fight":"Level "+(levelIdx+1))+'</button><br>'+
+    '<button class="bigbtn plain" id="menuBtn4">Menu</button>'
+  );
+  document.getElementById("retryBtn").onclick=function(){introLevel(levelIdx);};
+  document.getElementById("menuBtn4").onclick=menuScreen;
+}
+
+/* ---------- drawing scenes ---------- */
+function drawProgress(lvl){
+  if(levelIdx>=4)return;
+  var x0=70,x1=410,y=16;
+  px(x0,y-3,x1-x0,7,"rgba(255,255,255,0.75)");
+  px(x0,y-3,(x1-x0)*Math.min(1,player.x/trackLen),7,"#2a9d8f");
+  text("🛢️",x0+(x1-x0)*Math.min(1,player.x/trackLen),y,13,"#000");
+  text("🏁",x1+16,y,15,"#000");
+  // danger meter
+  var danger=1-Math.max(0,Math.min(1,(gap-40)/110));
+  text("😠",34,y,15,"#000");
+  px(46,y-4,18,8,"rgba(255,255,255,0.75)");
+  px(46,y-4,18*danger,8,danger>0.7?"#d64533":"#f4b942");
+}
+function drawScene(){
+  var lvl=LEVELS[levelIdx];
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);}
+  drawBackground(lvl,levelIdx<4?camX||0:0);
+
+  if(state==="menu"){
+    drawJar(345,GROUND,46,60,"angry",0,lvl.fill,2);
+    drawBulky(150,GROUND,{grounded:true,moving:false,scoopFood:"#e8b64c"});
+    drawFood(235,GROUND-80,0,"#e8b64c",1.3);
+    drawFood(275,GROUND-52,4,"#ff4d8d",1.2);
+    ctx.restore();drawParticles();return;
+  }
+
+  if(levelIdx<4){
+    // finish flag
+    var fx=trackLen-camX;
+    if(fx>-40&&fx<W+40){
+      px(fx,GROUND-96,5,96,"#6e6e6e");
+      for(var r=0;r<3;r++)for(var c=0;c<4;c++)
+        px(fx+5+c*8,GROUND-96+r*8,8,8,(r+c)%2?"#222":"#fff");
+      text("FILL-UP!",fx+20,GROUND-108,12,"#7a4a21");
+    }
+    if(levelIdx===0){ // tutorial signs along the wide aisle
+      var signs=[[330,"Hold ▶","to RUN!"],[1050,"JUMP for","the food!"],
+                 [1900,"Jump over","the bins!"],[2900,"⭐ Scoop =","shield!"],
+                 [3900,"Don't let the","jar catch you!"]];
+      signs.forEach(function(sg){
+        var sx2=sg[0]-camX;
+        if(sx2>-90&&sx2<W+90)drawTutorialSign(sx2,sg[1],sg[2]);
+      });
+    }
+    platforms.forEach(function(pl){
+      var sx=pl.x-camX;
+      if(sx>-180&&sx<W+60)drawPlatformShelf(sx,pl.y,pl.w);
+    });
+    bins.forEach(function(b){
+      var sx=b.x-camX;
+      if(sx>-50&&sx<W+50)drawBin(sx,GROUND,lvl.fill);
+    });
+    obstacles.forEach(function(o){
+      var sx=o.x-camX;
+      if(sx>-90&&sx<W+90)drawObstacle(o,sx);
+    });
+    racingCarts.forEach(function(cart){
+      var sx=cart.x-camX;
+      if(sx>W-6){
+        // warning: a cart is racing in from the right
+        px(W-44,GROUND-96+Math.sin(timeNow*10)*3,38,26,"rgba(255,248,230,0.95)");
+        text("🛒❗",W-25,GROUND-83+Math.sin(timeNow*10)*3,15,"#c0392b");
+      }else if(sx>-90){
+        drawRacingCart(sx,GROUND);
+      }
+    });
+    foods.forEach(function(f){
+      if(f.taken)return;
+      var sx=f.x-camX;
+      if(sx>-30&&sx<W+30)drawFood(sx,f.y,f.kind,lvl.foodColors[f.sub],1.5);
+    });
+    scoops.forEach(function(s){
+      if(s.taken)return;
+      var sx=s.x-camX;
+      if(sx>-30&&sx<W+30)drawScoopPickup(sx,s.y);
+    });
+    peanuts.forEach(function(pnut){
+      var sx=pnut.x-camX;
+      if(sx>-40&&sx<W+40){
+        var pny=GROUND-16-Math.abs(Math.sin(timeNow*2.6+pnut.phase))*62;
+        px(sx-13,GROUND-3,26,3,"rgba(0,0,0,0.2)"); // shadow shows where it'll land
+        drawPeanut(sx,pny);
+      }
+    });
+    clouds.forEach(function(cl){
+      var sx=cl.x-camX;
+      if(sx>-130&&sx<W+130)drawFlourCloud(sx,cl.y,cl.w,cl.phase);
+    });
+    if(levelIdx===3&&gustActive>0&&state==="playing")
+      text("🤧 ACHOO!",240,34,17,"#a83a17");
+    // jar + bulky
+    var mood=state==="filling"||state==="complete"?"happy":(jar.mood||"angry");
+    var psx=player.x-camX;
+    var jx=jar.x-camX, jy=GROUND;
+    if(state==="filling"||state==="complete"){jx=psx+118;}
+    if(state==="squashed"){
+      var t=Math.min(1,stateT/0.45);
+      jx=psx+18;
+      jy=GROUND-Math.sin(t*Math.PI)*70-(t>=1?26:0);
+      if(t>=1)jy=GROUND-30;
+    }
+    drawJar(jx,jy,lvl.jarW,lvl.jarH,mood,state==="filling"||state==="complete"?fillPct:collected/lvl.need*0.85,lvl.fill,levelIdx);
+    var squash=0;
+    if(state==="squashed"&&stateT>0.4)squash=Math.min(1,(stateT-0.4)/0.25);
+    drawBulky(psx+18,player.y+player.h,{
+      grounded:player.grounded,moving:player.moving,squash:squash,shield:shield,
+      face:squash>0.3?"dizzy":"happy",scoopFood:lvl.fill,
+      look:state==="filling"?3:player.face*2
+    });
+    if(invuln>0&&state==="playing"&&Math.floor(timeNow*10)%2===0){
+      text("⭐",psx+18,player.y-16,15,"#ffd23f");
+    }
+    drawProgress(lvl);
+  }else{
+    // boss arena: candy conveyor belts on the floor, pulling to the middle
+    [[24,196,1],[284,456,-1]].forEach(function(belt){
+      px(belt[0],GROUND-2,belt[1]-belt[0],12,"#7c3c62");
+      px(belt[0],GROUND-2,belt[1]-belt[0],3,"#ffadd6");
+      for(var ch=0;ch<6;ch++){
+        var chx=belt[0]+8+((ch*30+timeNow*54*belt[2])%(belt[1]-belt[0]-16)+belt[1]-belt[0]-16)%(belt[1]-belt[0]-16);
+        text(belt[2]>0?"›":"‹",chx,GROUND+4,15,"#ffd6ec");
+      }
+    });
+    text("🍬 conveyor 🍬",240,GROUND+22,10,"#ffd6ec");
+    PLATFORMS.forEach(function(p){
+      px(p.x,p.y,p.w,8,"#8a5a33");px(p.x,p.y,p.w,3,"#a9713f");
+      px(p.x+6,p.y+8,6,14,"#6e4520");px(p.x+p.w-12,p.y+8,6,14,"#6e4520");
+    });
+    if(boss){
+      boss.active.forEach(function(c){drawFood(c.x,c.y,4,lvl.foodColors[c.sub],1.55);});
+    }
+    scoops.forEach(function(s){if(!s.taken)drawScoopPickup(s.x,s.y);});
+    var bmood=state==="filling"||state==="win"?"happy":"angry";
+    var bx=boss?boss.x+boss.w/2:390, by=GROUND;
+    if(state==="filling"||state==="win")bx=330;
+    if(state==="squashed"){
+      var t2=Math.min(1,stateT/0.45);
+      bx=player.x+18;by=GROUND-Math.sin(t2*Math.PI)*80-(t2>=1?40:0);
+      if(t2>=1)by=GROUND-42;
+    }
+    if(boss&&boss.mode==="telegraph"&&state==="playing"){
+      bx+=(Math.random()-0.5)*4;
+      text("❗",bx,by-lvl.jarH-22,22,"#d64533");
+    }
+    if(boss&&boss.mode==="stunned"&&state==="playing")bmood="dizzy";
+    drawJar(bx,by,lvl.jarW,lvl.jarH,bmood,
+      state==="filling"||state==="win"?fillPct:collected/lvl.need*0.85,lvl.fill,4);
+    var sq2=0;
+    if(state==="squashed"&&stateT>0.4)sq2=Math.min(1,(stateT-0.4)/0.25);
+    drawBulky(player.x+18,player.y+player.h,{
+      grounded:player.grounded,moving:player.moving,squash:sq2,shield:shield,
+      face:sq2>0.3?"dizzy":"happy",scoopFood:"#ff7eb0",
+      look:player.face*2
+    });
+    if(boss&&boss.final&&state==="playing"){
+      px(90,8,300,26,"rgba(255,248,230,0.92)");
+      text("🍬 ONE LAST JUMP OVER THE TOP! 🍬",240,21,14,"#c2185b");
+    }else if(state==="playing"){
+      text("🍬 "+collected+" / "+LEVELS[4].need+" candies",240,18,15,"#7c3c62");
+    }
+  }
+
+  if(toastT>0&&toast){
+    ctx.font="900 16px 'Trebuchet MS',Verdana,sans-serif";
+    var tw=ctx.measureText(toast).width+28;
+    px(240-tw/2,38,tw,28,"rgba(255,248,230,0.94)");
+    px(240-tw/2,38,tw,3,"#f4b942");
+    text(toast,240,53,16,"#5a3410");
+  }
+  ctx.restore();
+  drawParticles();
+}
+
+/* ---------- main loop ---------- */
+var lastTs=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  var dt=Math.min(0.033,(ts-lastTs)/1000||0.016);lastTs=ts;
+  timeNow+=dt;
+  if(shake>0)shake=Math.max(0,shake-dt*22);
+  if(toastT>0)toastT-=dt;
+  if(state==="playing"){
+    if(levelIdx<4)updateChase(dt);else updateBoss(dt);
+  }else if(state==="filling"){
+    updateFilling(dt);
+  }else if(state==="squashed"){
+    stateT+=dt;
+    if(stateT>1.25&&overlay.className.indexOf("show")===-1)squashedScreen();
+  }
+  updateParticles(dt);
+  drawScene();
+}
+
+/* ---------- controls ----------
+   Run: hold the arrow buttons, Left/Right or A/D keys. Jump: tap
+   game, JUMP button, SPACE, Up or W. Pointer capture keeps a held
+   run button working if the finger slides, and multi-touch lets
+   one thumb run while the other jumps. */
+function pressJump(e){
+  if(e)e.preventDefault();
+  if(state==="playing")jump();
+}
+canvas.addEventListener("pointerdown",pressJump);
+var jumpBtnEl=document.getElementById("jumpBtn");
+jumpBtnEl.addEventListener("pointerdown",pressJump);
+jumpBtnEl.addEventListener("contextmenu",function(e){e.preventDefault();});
+function hold(id,key){
+  var el=document.getElementById(id);
+  el.addEventListener("pointerdown",function(e){
+    e.preventDefault();keys[key]=true;
+    try{el.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(function(ev){
+    el.addEventListener(ev,function(){keys[key]=false;});
+  });
+  el.addEventListener("contextmenu",function(e){e.preventDefault();});
+}
+hold("leftBtn","left");hold("rightBtn","right");
+
+document.addEventListener("keydown",function(e){
+  if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){
+    e.preventDefault();
+    if(e.repeat)return;
+    if(state==="playing")jump();
+    else if(state==="intro")startPlay();
+  }
+  if(e.code==="ArrowLeft"||e.code==="KeyA"){e.preventDefault();keys.left=true;}
+  if(e.code==="ArrowRight"||e.code==="KeyD"){e.preventDefault();keys.right=true;}
+  if(e.code==="KeyP"||e.code==="Escape")togglePause();
+  if(e.code==="Enter"&&state==="intro")startPlay();
+});
+document.addEventListener("keyup",function(e){
+  if(e.code==="ArrowLeft"||e.code==="KeyA")keys.left=false;
+  if(e.code==="ArrowRight"||e.code==="KeyD")keys.right=false;
+});
+window.addEventListener("blur",function(){keys.left=false;keys.right=false;});
+/* a clicked button must not stay focused, or SPACE would re-press it
+   instead of jumping */
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(b)b.blur();
+});
+
+function togglePause(){
+  if(state==="playing"){
+    prevState=state;state="paused";keys.left=false;keys.right=false;
+    showOverlay("<h2>⏸ Paused</h2><p>Bulky is catching his breath.</p>"+
+      '<button class="bigbtn green" id="resumeBtn">▶ Keep Playing</button><br>'+
+      '<button class="bigbtn plain" id="restartBtn">↻ Restart Level</button> '+
+      '<button class="bigbtn plain" id="menuBtn5">Menu</button>');
+    document.getElementById("resumeBtn").onclick=function(){hideOverlay();state="playing";};
+    document.getElementById("restartBtn").onclick=function(){introLevel(levelIdx);};
+    document.getElementById("menuBtn5").onclick=menuScreen;
+  }else if(state==="paused"){
+    hideOverlay();state="playing";
+  }
+}
+document.getElementById("pauseBtn").onclick=togglePause;
+document.getElementById("soundBtn").onclick=function(){
+  soundOn=!soundOn;
+  this.textContent=soundOn?"🔊":"🔇";
+  if(soundOn)beep(880,0.1,"square",0.05);
+};
+
+/* download as a single self-contained HTML file (for Wix embed) */
+document.getElementById("dlBtn").onclick=function(){
+  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  var blob=new Blob([html],{type:"text/html"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="bulky-game.html";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+};
+
+/* go! */
+menuScreen();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
