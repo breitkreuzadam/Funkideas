@@ -147,7 +147,7 @@
 
   <div class="stage" id="stage">
     <canvas id="game" width="2880" height="1620" aria-label="Bulky game canvas. Tap or press space to jump."></canvas>
-    <div class="overlay show" id="overlay"></div>
+    <div class="overlay show" id="overlay"><div class="card"><h1>Bulky Game</h1><p>Loading&hellip;</p><p class="small">If this message stays, JavaScript is blocked in this embed. Host the game file (for example on GitHub Pages) and embed it by <b>website address</b> instead of pasting the code.</p><noscript><p><b>JavaScript is off</b> &mdash; Bulky needs it to run and jump!</p></noscript></div></div>
   </div>
 
   <div class="controls">
@@ -159,11 +159,24 @@
   </div>
   <p class="hint" id="hint">You control Bulky! Hold <b>▶</b> (or →) to run, <b>◀</b> to go back, <b>JUMP</b> (tap / SPACE) for food — and jump carts, spills &amp; baskets, or the jar catches you!</p>
 
-  
+  <details class="embed">
+    <summary>Putting this game on the Springfield Bulk Foods website (Wix)</summary>
+    <p>This game is one single HTML file with no outside files, fonts, or libraries. It plays on its own &mdash; just host the file and point Wix at it.</p>
+    <ol>
+      <li>Download the game file with the button below.</li>
+      <li>Host that file as-is somewhere public &mdash; for example <b>GitHub Pages</b>. Open its address in a browser first and check the game plays there.</li>
+      <li>In the Wix editor, go to <b>Add Elements &rarr; Embed Code &rarr; Embed HTML</b>, choose <b>Website Address</b>, and paste the hosted game address.</li>
+      <li>Stretch the embed box wide (it keeps a 16:9 shape). A height of about <b>620px</b> on desktop works well; check the mobile view too and give it enough height so the JUMP button shows.</li>
+    </ol>
+    <button class="dlbtn" id="dlBtn">&#11015; Download the game as one HTML file</button>
+    <p class="small" style="color:var(--muted)">Important: embed by <b>website address</b>, not by pasting the code into Wix. Pasting long code can get truncated or have its script stripped, which leaves a blank game with buttons that do nothing.</p>
+  </details>
 </div>
 
 <script>
+(function(){
 "use strict";
+function boot(){
 /* ================= Bulky Game =================
    Bulky the barrel is trying to HELP the angry empty jars.
    They are only mad because they are empty. Fill them up!
@@ -173,6 +186,11 @@
 var W = 480, H = 270, GROUND = 232;
 var canvas = document.getElementById("game");
 var ctx = canvas.getContext("2d");
+if(!ctx){
+  document.getElementById("overlay").innerHTML='<div class="card"><h1>Bulky Game</h1>'+
+    '<p>Sorry &mdash; this browser or embed does not support canvas, so Bulky cannot play here.</p></div>';
+  return;
+}
 ctx.imageSmoothingEnabled = false;
 /* Logical stage is 480x270, rendered at 6x (2880x1620) with a fine
    0.5px pixel grid: denser, more detailed pixel art, still crisp
@@ -1566,9 +1584,18 @@ document.getElementById("soundBtn").onclick=function(){
   if(soundOn)beep(880,0.1,"square",0.05);
 };
 
-/* download as a single self-contained HTML file (for Wix embed) */
+/* Download as a single self-contained HTML file (for hosting / Wix embed).
+   Use the pristine standalone copy embedded in this page when present:
+   serializing the live DOM from inside an app shell can lose the script,
+   leaving a blank canvas and dead buttons. */
 document.getElementById("dlBtn").onclick=function(){
-  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  var src=document.getElementById("standaloneSrc");
+  var html;
+  if(src&&src.value&&src.value.replace(/\s/g,"").length>1000){
+    html=src.value.replace(/^\s+/,"");
+  }else{
+    html="<!doctype html>\n"+document.documentElement.outerHTML;
+  }
   var blob=new Blob([html],{type:"text/html"});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(blob);
@@ -1580,6 +1607,13 @@ document.getElementById("dlBtn").onclick=function(){
 /* go! */
 menuScreen();
 requestAnimationFrame(frame);
+}
+if(document.readyState==="loading"){
+  document.addEventListener("DOMContentLoaded",boot);
+}else{
+  boot();
+}
+})();
 </script>
 </body>
 </html>
